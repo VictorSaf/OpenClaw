@@ -79,6 +79,26 @@ export async function routeReply(params: RouteReplyParams): Promise<RouteReplyRe
   }
 
   let text = normalized.text ?? "";
+
+  // ── Translation bridge: translate outbound text if a rule matches. ──
+  if (text.trim() && params.cfg.translationBridge?.enabled) {
+    try {
+      const { translateOutbound } = await import("../../translation/bridge.js");
+      const outboundResult = await translateOutbound({
+        text,
+        contactId: to,
+        channel: String(normalizedChannel),
+        config: params.cfg.translationBridge,
+      });
+      if (outboundResult) {
+        text = outboundResult.translatedText;
+      }
+    } catch (err) {
+      const { logVerbose } = await import("../../globals.js");
+      logVerbose(`route-reply: outbound translation error: ${String(err)}`);
+    }
+  }
+
   let mediaUrls = (normalized.mediaUrls?.filter(Boolean) ?? []).length
     ? (normalized.mediaUrls?.filter(Boolean) as string[])
     : normalized.mediaUrl

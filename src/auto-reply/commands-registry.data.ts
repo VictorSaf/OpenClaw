@@ -240,6 +240,13 @@ function buildChatCommands(): ChatCommandDefinition[] {
       },
     }),
     defineChatCommand({
+      key: "retranslate",
+      description: "Re-translate last inbound message with quality engine.",
+      textAlias: "/retranslate",
+      scope: "text",
+      category: "media",
+    }),
+    defineChatCommand({
       key: "whoami",
       nativeName: "whoami",
       description: "Show your sender id.",

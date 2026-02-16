@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TranslationBridgeSchema } from "../translation/types.js";
 import { ToolsSchema } from "./zod-schema.agent-runtime.js";
 import { AgentsSchema, AudioSchema, BindingsSchema, BroadcastSchema } from "./zod-schema.agents.js";
 import { ApprovalsSchema } from "./zod-schema.approvals.js";
@@ -529,6 +530,7 @@ export const OpenClawSchema = z
       .strict()
       .optional(),
     memory: MemorySchema,
+    translationBridge: TranslationBridgeSchema.optional(),
     skills: z
       .object({
         allowBundled: z.array(z.string()).optional(),

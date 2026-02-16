@@ -248,6 +248,44 @@ export async function dispatchReplyFromConfig(params: {
 
   markProcessing();
 
+  // ── Translation bridge: translate inbound message if a rule matches. ──
+  const bridgeConfig = cfg.translationBridge;
+  if (bridgeConfig?.enabled && ctx.From) {
+    const bridgeChannelId = (
+      ctx.OriginatingChannel ??
+      ctx.Surface ??
+      ctx.Provider ??
+      ""
+    ).toLowerCase();
+    try {
+      const { translateInbound } = await import("../../translation/bridge.js");
+      const inboundResult = await translateInbound({
+        body: typeof ctx.Body === "string" ? ctx.Body : "",
+        contactId: ctx.From,
+        channel: bridgeChannelId,
+        config: bridgeConfig,
+      });
+      if (inboundResult) {
+        (ctx as Record<string, unknown>)._originalBody = inboundResult.originalBody;
+        (ctx as Record<string, unknown>).Body = inboundResult.translatedBody;
+        if (typeof ctx.RawBody === "string") {
+          (ctx as Record<string, unknown>).RawBody = inboundResult.translatedBody;
+        }
+        if (typeof ctx.BodyForAgent === "string") {
+          (ctx as Record<string, unknown>).BodyForAgent = inboundResult.translatedBody;
+        }
+        if (typeof ctx.CommandBody === "string") {
+          (ctx as Record<string, unknown>).CommandBody = inboundResult.translatedBody;
+        }
+        if (typeof ctx.BodyForCommands === "string") {
+          (ctx as Record<string, unknown>).BodyForCommands = inboundResult.translatedBody;
+        }
+      }
+    } catch (err) {
+      logVerbose(`dispatch-from-config: translation bridge error: ${String(err)}`);
+    }
+  }
+
   try {
     const fastAbort = await tryFastAbortFromMessage({ ctx, cfg });
     if (fastAbort.handled) {
