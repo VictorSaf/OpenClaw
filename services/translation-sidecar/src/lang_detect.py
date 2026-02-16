@@ -5,9 +5,6 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-import fasttext
-from huggingface_hub import hf_hub_download
-
 # Reverse mapping: fasttext label (NLLB-style or ISO 639-3) -> ISO 639-1
 # fasttext lid176 labels look like ``__label__eng_Latn`` or ``__label__en``.
 _LABEL_TO_ISO: dict[str, str] = {
@@ -51,6 +48,9 @@ class LanguageDetector:
     """Thin wrapper around fasttext for language identification."""
 
     def __init__(self, model_path: str | None = None) -> None:
+        import fasttext
+        from huggingface_hub import hf_hub_download
+
         model_path = model_path or _DEFAULT_MODEL_PATH
 
         if not Path(model_path).exists():

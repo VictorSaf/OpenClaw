@@ -7,6 +7,13 @@ import { logVerbose } from "../globals.js";
 import { translateForRule } from "./router.js";
 import { findTranslationRule } from "./rule-matcher.js";
 
+/** Per-contact cache of the last inbound original body (for /retranslate). */
+const _lastInboundOriginal = new Map<string, string>();
+
+export function getLastInboundOriginal(contactId: string): string | undefined {
+  return _lastInboundOriginal.get(contactId);
+}
+
 export type TranslateInboundParams = {
   body: string;
   contactId: string;
@@ -38,6 +45,7 @@ export async function translateInbound(
     logVerbose(
       `translation-bridge: inbound [${rule.inbound.from}→${rule.inbound.to}] "${body.slice(0, 40)}..." → "${translated.slice(0, 40)}..."`,
     );
+    _lastInboundOriginal.set(contactId, body);
     return {
       translatedBody: translated,
       originalBody: body,

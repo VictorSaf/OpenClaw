@@ -20,10 +20,16 @@ export async function translateForRule(
         engineConfig.sidecarUrl ?? config.sidecar?.url,
       );
     case "deepl": {
-      if (!engineConfig.apiKey) {
-        throw new Error(`DeepL engine "${direction.engine}" requires an apiKey`);
+      let apiKey = engineConfig.apiKey;
+      if (apiKey?.startsWith("$")) {
+        apiKey = process.env[apiKey.slice(1)] ?? "";
       }
-      return translateWithDeepL(text, direction.from, direction.to, engineConfig.apiKey);
+      if (!apiKey) {
+        throw new Error(
+          `DeepL engine "${direction.engine}" requires an apiKey (or $ENV_VAR reference)`,
+        );
+      }
+      return translateWithDeepL(text, direction.from, direction.to, apiKey);
     }
     default:
       throw new Error(

@@ -19,15 +19,17 @@ export const handleRetranslateCommand: CommandHandler = async (params, allowText
   }
 
   const ctx = params.ctx;
-  const originalBody = (ctx as Record<string, unknown>)._originalBody as string | undefined;
-  if (!originalBody) {
-    return { reply: { text: "No inbound message to re-translate." }, shouldContinue: false };
-  }
-
-  const channelId = (ctx.OriginatingChannel ?? ctx.Surface ?? ctx.Provider ?? "").toLowerCase();
   const contactId = ctx.From ?? "";
 
   try {
+    const { getLastInboundOriginal } = await import("../../translation/bridge.js");
+    const originalBody = getLastInboundOriginal(contactId);
+    if (!originalBody) {
+      return { reply: { text: "No inbound message to re-translate." }, shouldContinue: false };
+    }
+
+    const channelId = (ctx.OriginatingChannel ?? ctx.Surface ?? ctx.Provider ?? "").toLowerCase();
+
     const { findTranslationRule } = await import("../../translation/rule-matcher.js");
     const rule = findTranslationRule(
       bridgeConfig.rules,

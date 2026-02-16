@@ -93,8 +93,9 @@ export async function routeReply(params: RouteReplyParams): Promise<RouteReplyRe
       if (outboundResult) {
         text = outboundResult.translatedText;
       }
-    } catch {
-      // Translation failure should not block message delivery.
+    } catch (err) {
+      const { logVerbose } = await import("../../globals.js");
+      logVerbose(`route-reply: outbound translation error: ${String(err)}`);
     }
   }
 

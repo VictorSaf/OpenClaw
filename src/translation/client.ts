@@ -51,8 +51,8 @@ export async function translateWithSidecar(
   if (!res.ok) {
     throw new Error(`Sidecar translation failed: ${res.status} ${res.statusText}`);
   }
-  const data = (await res.json()) as { translatedText: string };
-  return data.translatedText;
+  const data = (await res.json()) as { translated: string };
+  return data.translated;
 }
 
 export async function translateWithDeepL(
@@ -92,6 +92,6 @@ export async function detectLanguage(
   if (!res.ok) {
     throw new Error(`Language detection failed: ${res.status} ${res.statusText}`);
   }
-  const data = (await res.json()) as { detectedLanguage: string };
-  return data.detectedLanguage;
+  const data = (await res.json()) as { lang: string; confidence: number };
+  return data.lang;
 }

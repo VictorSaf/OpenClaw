@@ -5,10 +5,6 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-import ctranslate2
-import sentencepiece as spm
-from huggingface_hub import snapshot_download
-
 # ISO 639-1 -> NLLB flores-200 language code
 _ISO_TO_NLLB: dict[str, str] = {
     "en": "eng_Latn",
@@ -25,7 +21,7 @@ _ISO_TO_NLLB: dict[str, str] = {
     "tr": "tur_Latn",
 }
 
-_HF_REPO = "JustFrederik/nllb-200-3.3B-ct2-float16"
+_HF_REPO = "JustFrederik/nllb-200-1.3B-ct2-int8"
 _DEFAULT_MODEL_DIR = os.environ.get(
     "NLLB_MODEL_DIR",
     str(Path.home() / ".cache" / "openclaw" / "nllb-200-ct2"),
@@ -54,6 +50,10 @@ class NLLBEngine:
         model_dir: str | None = None,
         device: str = "cpu",
     ) -> None:
+        import ctranslate2
+        import sentencepiece as spm
+        from huggingface_hub import snapshot_download
+
         model_dir = model_dir or _DEFAULT_MODEL_DIR
 
         # Download the model from HuggingFace Hub if it is not already cached.

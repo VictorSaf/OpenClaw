@@ -6,7 +6,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from src.nllb_engine import NLLBEngine, nllb_lang_code
+from src.nllb_engine import nllb_lang_code
 
 
 # ---------------------------------------------------------------------------
@@ -40,41 +40,45 @@ class TestNllbLangCode:
 
 
 class TestNLLBEngine:
-    @patch("src.nllb_engine.spm.SentencePieceProcessor")
-    @patch("src.nllb_engine.ctranslate2.Translator")
-    @patch("src.nllb_engine.snapshot_download")
-    @patch("src.nllb_engine.Path")
-    def test_translate_happy_path(
-        self,
-        mock_path_cls: MagicMock,
-        mock_download: MagicMock,
-        mock_translator_cls: MagicMock,
-        mock_sp_cls: MagicMock,
-    ) -> None:
-        # --- Path mocking: pretend model dir already exists ---------------
-        mock_model_dir = MagicMock()
-        mock_model_dir.exists.return_value = True
-        mock_model_dir.iterdir.return_value = iter(["file1"])
-        mock_model_dir.__truediv__ = lambda self, other: MagicMock(
-            __str__=lambda s: f"/fake/{other}"
-        )
-        mock_path_cls.return_value = mock_model_dir
+    @patch("builtins.__import__", wraps=__import__)
+    def test_translate_happy_path(self, mock_import: MagicMock) -> None:
+        mock_ct2 = MagicMock()
+        mock_spm = MagicMock()
+        mock_hf = MagicMock()
 
         # --- SentencePiece mock ------------------------------------------
         mock_sp = MagicMock()
         mock_sp.Encode.return_value = ["Hello", "world"]
         mock_sp.Decode.return_value = "Salut lume"
-        mock_sp_cls.return_value = mock_sp
+        mock_spm.SentencePieceProcessor.return_value = mock_sp
 
         # --- CTranslate2 mock -------------------------------------------
         mock_hypothesis = MagicMock()
         mock_hypothesis.hypotheses = [["ron_Latn", "Salut", "lume"]]
         mock_translator = MagicMock()
         mock_translator.translate_batch.return_value = [mock_hypothesis]
-        mock_translator_cls.return_value = mock_translator
+        mock_ct2.Translator.return_value = mock_translator
 
-        engine = NLLBEngine(model_dir="/fake/model", device="cpu")
-        result = engine.translate("Hello world", src="en", tgt="ro")
+        with (
+            patch.dict("sys.modules", {
+                "ctranslate2": mock_ct2,
+                "sentencepiece": mock_spm,
+                "huggingface_hub": mock_hf,
+            }),
+            patch("src.nllb_engine.Path") as mock_path_cls,
+        ):
+            mock_model_dir = MagicMock()
+            mock_model_dir.exists.return_value = True
+            mock_model_dir.iterdir.return_value = iter(["file1"])
+            mock_model_dir.__truediv__ = lambda self, other: MagicMock(
+                __str__=lambda s: f"/fake/{other}"
+            )
+            mock_path_cls.return_value = mock_model_dir
+
+            from src.nllb_engine import NLLBEngine
+
+            engine = NLLBEngine(model_dir="/fake/model", device="cpu")
+            result = engine.translate("Hello world", src="en", tgt="ro")
 
         assert result == "Salut lume"
 
@@ -87,48 +91,56 @@ class TestNLLBEngine:
         # Verify target prefix
         assert call_args[1]["target_prefix"] == [["ron_Latn"]]
 
-    @patch("src.nllb_engine.spm.SentencePieceProcessor")
-    @patch("src.nllb_engine.ctranslate2.Translator")
-    @patch("src.nllb_engine.snapshot_download")
-    @patch("src.nllb_engine.Path")
-    def test_translate_unsupported_language(
-        self,
-        mock_path_cls: MagicMock,
-        mock_download: MagicMock,
-        mock_translator_cls: MagicMock,
-        mock_sp_cls: MagicMock,
-    ) -> None:
-        mock_model_dir = MagicMock()
-        mock_model_dir.exists.return_value = True
-        mock_model_dir.iterdir.return_value = iter(["file1"])
-        mock_model_dir.__truediv__ = lambda self, other: MagicMock(
-            __str__=lambda s: f"/fake/{other}"
-        )
-        mock_path_cls.return_value = mock_model_dir
+    def test_translate_unsupported_language(self) -> None:
+        mock_ct2 = MagicMock()
+        mock_spm = MagicMock()
+        mock_hf = MagicMock()
 
-        engine = NLLBEngine(model_dir="/fake/model")
+        with (
+            patch.dict("sys.modules", {
+                "ctranslate2": mock_ct2,
+                "sentencepiece": mock_spm,
+                "huggingface_hub": mock_hf,
+            }),
+            patch("src.nllb_engine.Path") as mock_path_cls,
+        ):
+            mock_model_dir = MagicMock()
+            mock_model_dir.exists.return_value = True
+            mock_model_dir.iterdir.return_value = iter(["file1"])
+            mock_model_dir.__truediv__ = lambda self, other: MagicMock(
+                __str__=lambda s: f"/fake/{other}"
+            )
+            mock_path_cls.return_value = mock_model_dir
 
-        with pytest.raises(ValueError, match="Unsupported language code"):
-            engine.translate("text", src="xx", tgt="en")
+            from src.nllb_engine import NLLBEngine
 
-    @patch("src.nllb_engine.spm.SentencePieceProcessor")
-    @patch("src.nllb_engine.ctranslate2.Translator")
-    @patch("src.nllb_engine.snapshot_download")
-    @patch("src.nllb_engine.Path")
-    def test_downloads_model_when_missing(
-        self,
-        mock_path_cls: MagicMock,
-        mock_download: MagicMock,
-        mock_translator_cls: MagicMock,
-        mock_sp_cls: MagicMock,
-    ) -> None:
-        mock_model_dir = MagicMock()
-        mock_model_dir.exists.return_value = False
-        mock_model_dir.__truediv__ = lambda self, other: MagicMock(
-            __str__=lambda s: f"/fake/{other}"
-        )
-        mock_path_cls.return_value = mock_model_dir
+            engine = NLLBEngine(model_dir="/fake/model")
 
-        NLLBEngine(model_dir="/fake/model")
+            with pytest.raises(ValueError, match="Unsupported language code"):
+                engine.translate("text", src="xx", tgt="en")
 
-        mock_download.assert_called_once()
+    def test_downloads_model_when_missing(self) -> None:
+        mock_ct2 = MagicMock()
+        mock_spm = MagicMock()
+        mock_hf = MagicMock()
+
+        with (
+            patch.dict("sys.modules", {
+                "ctranslate2": mock_ct2,
+                "sentencepiece": mock_spm,
+                "huggingface_hub": mock_hf,
+            }),
+            patch("src.nllb_engine.Path") as mock_path_cls,
+        ):
+            mock_model_dir = MagicMock()
+            mock_model_dir.exists.return_value = False
+            mock_model_dir.__truediv__ = lambda self, other: MagicMock(
+                __str__=lambda s: f"/fake/{other}"
+            )
+            mock_path_cls.return_value = mock_model_dir
+
+            from src.nllb_engine import NLLBEngine
+
+            NLLBEngine(model_dir="/fake/model")
+
+            mock_hf.snapshot_download.assert_called_once()

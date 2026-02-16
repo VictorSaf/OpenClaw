@@ -8,9 +8,6 @@ from typing import AsyncIterator
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
-from src.lang_detect import LanguageDetector
-from src.nllb_engine import NLLBEngine
-
 # ---------------------------------------------------------------------------
 # Request / Response models
 # ---------------------------------------------------------------------------
@@ -43,14 +40,17 @@ class HealthResponse(BaseModel):
 # Application state & lifespan
 # ---------------------------------------------------------------------------
 
-_nllb_engine: NLLBEngine | None = None
-_lang_detector: LanguageDetector | None = None
+_nllb_engine = None
+_lang_detector = None
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Lazy-initialise heavy models on startup."""
     global _nllb_engine, _lang_detector  # noqa: PLW0603
+    from src.lang_detect import LanguageDetector
+    from src.nllb_engine import NLLBEngine
+
     _nllb_engine = NLLBEngine()
     _lang_detector = LanguageDetector()
     yield

@@ -16,7 +16,7 @@ describe("translateWithSidecar", () => {
   it("posts to sidecar /translate and returns translated text", async () => {
     mockFetch.mockResolvedValue({
       ok: true,
-      json: async () => ({ translatedText: "Hello" }),
+      json: async () => ({ translated: "Hello" }),
     });
 
     const result = await translateWithSidecar("Salut", "ro", "en");
@@ -31,7 +31,7 @@ describe("translateWithSidecar", () => {
   it("uses custom sidecar URL when provided", async () => {
     mockFetch.mockResolvedValue({
       ok: true,
-      json: async () => ({ translatedText: "Hi" }),
+      json: async () => ({ translated: "Hi" }),
     });
 
     await translateWithSidecar("Hola", "es", "en", "http://custom:1234");
@@ -125,7 +125,7 @@ describe("detectLanguage", () => {
   it("posts to sidecar /detect and returns detected language", async () => {
     mockFetch.mockResolvedValue({
       ok: true,
-      json: async () => ({ detectedLanguage: "ro" }),
+      json: async () => ({ lang: "ro", confidence: 0.97 }),
     });
 
     const result = await detectLanguage("Buna ziua");
@@ -140,7 +140,7 @@ describe("detectLanguage", () => {
   it("uses custom sidecar URL when provided", async () => {
     mockFetch.mockResolvedValue({
       ok: true,
-      json: async () => ({ detectedLanguage: "en" }),
+      json: async () => ({ lang: "en", confidence: 0.95 }),
     });
 
     await detectLanguage("Hello", "http://custom:5555");
